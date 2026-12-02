@@ -30,6 +30,8 @@ type (
 	Record                 = models.Record
 	ErasedRecords          = models.ErasedRecords
 	RecordTrim             = models.RecordTrim
+	RecordAdd              = models.RecordAdd
+	NumberAdd              = models.NumberAdd
 	Endorsement            = models.Endorsement
 	Slot                   = models.Slot
 	Booking                = models.Booking
@@ -125,6 +127,7 @@ type CatalogManager interface {
 	ListRecordsOfHolder(ctx context.Context, subjectID, holderID, scopeID string) ([]Record, error)
 	EraseRecordsOfHolder(ctx context.Context, holderID string, filePaths ...string) (ErasedRecords, error)
 	TrimRecordsOfHolder(ctx context.Context, trim RecordTrim) (ErasedRecords, error)
+	AddToRecord(ctx context.Context, add RecordAdd) (Record, error)
 	CountRecords(ctx context.Context, subjectID, scopeID string) ([]FieldTally, error)
 	Endorse(ctx context.Context, subjectID, holderID string) (int, error)
 	CountEndorsements(ctx context.Context, subjectID string) (int, error)

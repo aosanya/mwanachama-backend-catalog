@@ -813,6 +813,37 @@
         }
       ]
     },
+    "add_to_record": {
+      "method": "POST",
+      "path": "/records/{subject_id}/holders/{holder_id}/add",
+      "call": "AddToRecord",
+      "action": "catalog.record.add",
+      "title": "Add to the numbers of one record",
+      "description": "Add whole amounts to named top-level fields of one record's document in a single statement on the database, so calls running at the same time all count. A field the document lacks starts at zero; a record that does not exist is created holding the amounts; every other field is left as it was. A field holding something other than a number is refused by name and nothing in the call is applied. Subject and holder come from the path, the scope from the body (empty for the holder's only record). Never anonymous, and a mount grants it to the host's own writer.",
+      "args": [
+        {
+          "from": "body",
+          "whole": true
+        },
+        {
+          "from": "path",
+          "as": "subject_id",
+          "into": "SubjectID",
+          "description": "The subject whose record to change."
+        },
+        {
+          "from": "path",
+          "as": "holder_id",
+          "into": "HolderID",
+          "description": "The holder whose record to change, matched exactly."
+        }
+      ],
+      "returns": [
+        {
+          "body": true
+        }
+      ]
+    },
     "count_records": {
       "method": "GET",
       "path": "/records/{subject_id}/counts",
@@ -1833,6 +1864,7 @@
     "ErrInvalidSetting": 400,
     "ErrInvalidPageView": 400,
     "ErrInvalidRecord": 400,
+    "ErrRecordFieldNotNumber": 400,
     "ErrRecordsNotKept": 404,
     "ErrRecordHolderSpoke": 409,
     "ErrInvalidRaisedItem": 400,

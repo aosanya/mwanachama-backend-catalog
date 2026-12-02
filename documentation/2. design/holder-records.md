@@ -123,6 +123,73 @@ size, and the next trim catches up. Two writes landing together may each trim:
 each keeps the newest `keep` it can see, and the group settles at `keep` when
 both have finished. A trim is idempotent.
 
+## 4. Add to the numbers of one record, in place
+
+`POST /records/{subject_id}/holders/{holder_id}/add`, action
+`catalog.record.add`, manager call `AddToRecord(ctx, add RecordAdd)`. The body:
+
+| Field | Meaning |
+| --- | --- |
+| `scope_id` | The scope of the record to change; empty for the holder's only record. |
+| `adds` | A list of `{"field", "amount"}`. At least one and at most ten (`models.MaxDocFilters`). `field` is a top-level key of the record's `doc` in the alphabet of a document path, with no dot. `amount` is a whole number, negative allowed. |
+
+`subject_id` and `holder_id` come from the path; a body that carries them is
+overwritten by the path. It answers the record as the statement left it.
+
+### One statement, so calls running together all count
+
+The call is a single `INSERT ... ON CONFLICT (subject_id, holder_id, scope_id)
+DO UPDATE ... RETURNING *` on the database, never a read followed by a write.
+The database serialises two such statements on the same record, so each one
+adds to the value the other left:
+
+| Part | SQLite | Postgres |
+| --- | --- | --- |
+| Read a field | `json_extract(doc, '$.f')` | `(doc #>> '{f}')::numeric` |
+| Set it | `json_set(doc, '$.f', COALESCE(read, 0) + ?, ...)` | `jsonb_set(doc, '{f}', to_jsonb(COALESCE(read, 0) + CAST(? AS bigint)))`, nested once per field |
+| Append the change time | `json_insert(changes, '$[#]', ?)` | `changes \|\| to_jsonb(CAST(? AS text))` |
+| Refuse a field that is not a number | `json_type(doc, '$.f')` is null or `integer` or `real` | `doc -> 'f'` is null or `jsonb_typeof` is `number` |
+
+The read goes through `spec.DocPathExpr`, the builder an entry's document
+filter and the migrator use. A field the document lacks counts as zero and is
+created; every other key of the document is left byte for byte as the database
+holds it. A record that does not exist is inserted holding exactly the amounts,
+with one change time. A record that exists gets `last_updated` set and one time
+appended, like any change.
+
+### Why a field and not a path
+
+The field is one top-level key, not a dotted path. Neither `json_set` nor
+`jsonb_set` creates a missing parent object: given `a.b` on a document with no
+`a`, both leave the document untouched and the count would be lost without an
+error. A dotted field is refused with `ErrInvalidDocPath` (400), as is an empty
+one, one outside the document-path alphabet, and more than ten fields.
+
+### What is refused
+
+| Case | Answer |
+| --- | --- |
+| Blank subject or holder, no fields, the same field twice | `ErrInvalidRecord` (400) |
+| A field that is not a plain document-path word, or has a dot, or more than ten fields | `ErrInvalidDocPath` (400) |
+| A field whose stored value is text, true or false, `null`, a list or an object | `ErrRecordFieldNotNumber` (400), the message ends with the field's name; nothing in the call is applied, including the other fields |
+| A domain that keeps no records | `ErrRecordsNotKept` (404) |
+| The holder may have only one record (`record.one_per_holder`) and has another scope | `ErrRecordHolderSpoke` (409) |
+
+The refusal of a field that is not a number is the `WHERE` of the same
+statement: when it is false no row is written or returned, and only then does
+the call read the record to find which field to name. That second read is for
+the message only; it never decides whether anything was written.
+
+### What it does not promise
+
+Two calls running together both count. The call does not tie itself to the call
+that wrote the record: a host that writes a record and then adds to another can
+lose the add if it stops between the two, and the catalog adds no transaction
+across calls (D-79 accepts that rare miss between two calls, not inside one).
+The Postgres form is written to the same shape and checked only by reading it:
+the suite runs on SQLite, and `postgres_integration_test.go` has no case for it
+yet.
+
 ## Not built here
 
 Who may call these routes, the files' removal, and what a group or a holder
