@@ -120,6 +120,7 @@ type CatalogManager interface {
 	ListPageViews(ctx context.Context) ([]PageView, error)
 	PutRecord(ctx context.Context, r Record) (Record, error)
 	ListRecords(ctx context.Context, subjectID, scopeID string) ([]Record, error)
+	ListRecordsOfHolder(ctx context.Context, subjectID, holderID, scopeID string) ([]Record, error)
 	CountRecords(ctx context.Context, subjectID, scopeID string) ([]FieldTally, error)
 	Endorse(ctx context.Context, subjectID, holderID string) (int, error)
 	CountEndorsements(ctx context.Context, subjectID string) (int, error)

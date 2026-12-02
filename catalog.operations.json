@@ -726,6 +726,36 @@
         }
       ]
     },
+    "list_records_of_holder": {
+      "method": "GET",
+      "path": "/records/{subject_id}/holders/{holder_id}",
+      "call": "ListRecordsOfHolder",
+      "action": "catalog.record.list_of_holder",
+      "title": "List the records of one holder on one subject",
+      "description": "One holder's records on one subject, oldest first, matched on the holder exactly: no prefix, no wildcard, no reading of the holder as text. Never anonymous, and a mount grants it to the holder and to whoever the host lets read that holder's records.",
+      "args": [
+        {
+          "from": "path",
+          "as": "subject_id",
+          "description": "The subject whose records to read."
+        },
+        {
+          "from": "path",
+          "as": "holder_id",
+          "description": "The holder whose records to read, matched exactly."
+        },
+        {
+          "from": "query",
+          "as": "scope_id",
+          "description": "Only the records under this scope, matched exactly; absent means every scope of the holder."
+        }
+      ],
+      "returns": [
+        {
+          "body": true
+        }
+      ]
+    },
     "count_records": {
       "method": "GET",
       "path": "/records/{subject_id}/counts",
