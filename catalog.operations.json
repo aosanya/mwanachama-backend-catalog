@@ -844,6 +844,31 @@
         }
       ]
     },
+    "find_records": {
+      "method": "POST",
+      "path": "/records/{subject_id}/find",
+      "call": "FindRecords",
+      "action": "catalog.record.find",
+      "title": "List a subject's records by tests on their documents",
+      "description": "List the records of one subject, across every holder, whose document passes every test given (at most ten): a field before or after a time, equal to a value, present or absent. A time is compared as an instant and only against stored values in the form 2006-01-02T15:04:05Z; a field holding anything else never passes before or after. Present means holding something: not missing, null, empty text, an empty list or an empty object. Oldest holder first, then scope, at most limit records (default 100, never more than 200), and a cursor to ask for the next page. Read only. Never anonymous, and a mount grants it to the host's own scheduled work.",
+      "args": [
+        {
+          "from": "body",
+          "whole": true
+        },
+        {
+          "from": "path",
+          "as": "subject_id",
+          "into": "SubjectID",
+          "description": "The subject whose records to find."
+        }
+      ],
+      "returns": [
+        {
+          "body": true
+        }
+      ]
+    },
     "count_records": {
       "method": "GET",
       "path": "/records/{subject_id}/counts",

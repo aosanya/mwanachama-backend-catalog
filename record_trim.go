@@ -25,13 +25,13 @@ func (m *catalogManager) TrimRecordsOfHolder(ctx context.Context, trim RecordTri
 	}
 	inGroup := func(q *gorm.DB) *gorm.DB {
 		return q.Where("subject_id = ? AND holder_id = ?", trim.SubjectID, trim.HolderID).
-			Where(m.groupText(group)+" = ?", group.Value)
+			Where(m.textAt(group.Path)+" = ?", group.Value)
 	}
 	return m.removeRecords(ctx, inGroup, newestRecordsFirst, trim.Keep, trim.FilePaths)
 }
 
-func (m *catalogManager) groupText(group models.DocFilter) string {
-	expr := docPathExpr(m.db, group)
+func (m *catalogManager) textAt(path string) string {
+	expr := docPathExpr(m.db, models.DocFilter{Path: path})
 	if m.db.Dialector.Name() == "postgres" {
 		return expr
 	}

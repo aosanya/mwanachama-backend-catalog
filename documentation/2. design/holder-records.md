@@ -190,6 +190,81 @@ The Postgres form is written to the same shape and checked only by reading it:
 the suite runs on SQLite, and `postgres_integration_test.go` has no case for it
 yet.
 
+## 5. Find a subject's records by tests on their documents
+
+`POST /records/{subject_id}/find`, action `catalog.record.find`, manager call
+`FindRecords(ctx, find RecordFind)`. It reads; it is a POST only because the
+tests are a list that does not fit a query string. The body:
+
+| Field | Meaning |
+| --- | --- |
+| `tests` | At most ten (`models.MaxDocFilters`). Every one must hold for a record to be listed. Absent or empty lists every record of the subject. |
+| `limit` | The most records on one page. Absent or zero means 100; negative or above 200 is `ErrInvalidRecord` (400), never silently cut. |
+| `cursor` | The `next` of the page before; absent for the first page. A cursor that was not made by this call is `ErrInvalidRecord` (400). |
+
+`subject_id` comes from the path; a body that carries it is overwritten by the
+path. The call never reads across subjects. It answers `{"records": [...],
+"next": "..."}`: each record whole, with its `doc` and `changes`, and `next`
+empty on the last page.
+
+### The tests
+
+A test is `{"path", "is", "value"}`. The path is a dotted path inside `doc`, in
+the alphabet of an entry's document filter (nested paths such as `sent.at`
+work); one outside it is `ErrInvalidDocPath` (400), as are more than ten tests.
+
+| `is` | `value` | Passes when |
+| --- | --- | --- |
+| `before` | An RFC 3339 time. | The field holds a time strictly earlier than `value`. |
+| `after` | An RFC 3339 time. | The field holds a time strictly later than `value`. |
+| `equals` | Any text. | The field's value written as text equals `value`: a number matches its digits, a list its JSON text. |
+| `present` | Must be empty. | The field holds something. |
+| `absent` | Must be empty. | The field holds nothing. |
+
+A `before` or `after` that is not a time, an unknown `is`, or a `value` on
+`present` or `absent` is `ErrInvalidRecord` (400).
+
+**Times.** `value` is read as an instant and written as UTC to the second, the
+form this module stores its own times in, so `2026-02-27T09:00:00+01:00` and
+`2026-02-27T08:00:00Z` are the same test. The comparison is by text, so it is
+made only against a stored value that is itself in that form
+(`YYYY-MM-DDTHH:MM:SSZ`, checked by `GLOB` on SQLite and a regular expression on
+Postgres). A field holding a time with an offset or a fraction of a second, a
+bare date, a number or any other text never passes `before` or `after`. This
+is a refusal to guess, not a conversion: a host that stores times in another
+form stores them in this one, or compares them itself. Nothing is cast, so a
+stored value that is not a time cannot make the query fail.
+
+**Nothing.** `absent` is the opposite of `present`, and both treat a missing
+field, a JSON `null`, empty text, an empty list and an empty object as holding
+nothing. `0` and `false` hold something. So a list a host has emptied is absent
+as a field never written is, and "the files are still listed" is
+`present` on the list.
+
+### Order, cursor and size
+
+Records come in order of `holder_id` then `scope_id`, both ascending. They are
+not ordered by time: an order that moves when a record is changed would skip
+or repeat records between two pages, and this one does not. The cursor holds the
+holder and scope of the last record on the page; the next page is every match
+after that pair, so a record written, changed or erased between two pages
+shifts nothing the walk has already passed. The call asks for one record more
+than the page size to know whether `next` is needed, so a page that ends
+exactly where the matches end has no cursor.
+
+The page size is the only bound on what one call returns: at most 200 records,
+each with the document it was stored with. The call never cuts or leaves out a
+document, because a host that is told a record matched and is shown half of it
+decides on a lie; a host that wants less asks for a smaller page.
+
+### What it does not promise
+
+No index serves a test on a document path, so each call reads the subject's
+records on the database and filters them there; the host runs it on a schedule,
+not on a page view. Which records a host finds is the host's: the catalog names
+no field, no kind and no limit, and has no idea which of the host's records
+hold a photo.
+
 ## Not built here
 
 Who may call these routes, the files' removal, and what a group or a holder
