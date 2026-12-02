@@ -97,13 +97,19 @@ model, and a mount grants this action to no ordinary reader.
 overwritten by the path.
 
 The group is one holder's records under one subject whose `doc` holds
-`group_value` at `group_path`, compared as the same text expression an entry's
-document filter uses. Records of other holders, other subjects, or other values
+`group_value` at `group_path`, compared as text through the same path
+expression an entry's document filter uses (on SQLite the value is cast to
+text first, so a number such as `3` matches `"3"` there as it does on
+Postgres). Records of other holders, other subjects, or other values
 at the path, and records with no value at the path, are never touched. Within
 the group the **newest** `keep` stay, newest meaning the latest `last_updated`,
-then the latest `created_at`, then the greater `id`, so the order is the same on
-every run. The rest are deleted for good, and the answer is the same
-`{"count", "file_ids"}` as an erase. A group of `keep` or fewer records answers
+then the latest `created_at`, then the greater `id`. A record sent again under
+its own key moves its `last_updated`, so it counts as newer than one never
+resent. Timestamps have one-second resolution and `id` is random, so of
+records written in the same second the ones kept are arbitrary; a host that
+needs a strict order must not land two records of one group in one second. The
+rest are deleted for good, and the answer is the same `{"count", "file_ids"}` as
+an erase, with the file ids of the dropped records listed newest first. A group of `keep` or fewer records answers
 `{"count": 0, "file_ids": []}`.
 
 ### Its own call, not part of the write

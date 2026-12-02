@@ -782,6 +782,37 @@
         }
       ]
     },
+    "trim_records_of_holder": {
+      "method": "POST",
+      "path": "/records/{subject_id}/holders/{holder_id}/trim",
+      "call": "TrimRecordsOfHolder",
+      "action": "catalog.record.trim_holder",
+      "title": "Trim one holder's records to the newest few of a group",
+      "description": "Keep only the newest records of one holder on one subject whose document holds a value at a path, and delete the older ones for good. Holder, subject and the value are matched exactly; other holders, subjects and values are untouched. Answers how many were deleted and the file ids found in their documents at the given paths. Never anonymous, and a mount grants it to the host's own writer.",
+      "args": [
+        {
+          "from": "body",
+          "whole": true
+        },
+        {
+          "from": "path",
+          "as": "subject_id",
+          "into": "SubjectID",
+          "description": "The subject whose records to trim."
+        },
+        {
+          "from": "path",
+          "as": "holder_id",
+          "into": "HolderID",
+          "description": "The holder whose records to trim, matched exactly."
+        }
+      ],
+      "returns": [
+        {
+          "body": true
+        }
+      ]
+    },
     "count_records": {
       "method": "GET",
       "path": "/records/{subject_id}/counts",
