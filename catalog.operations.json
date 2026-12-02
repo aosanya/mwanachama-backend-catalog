@@ -756,6 +756,32 @@
         }
       ]
     },
+    "erase_records_of_holder": {
+      "method": "DELETE",
+      "path": "/holders/{holder_id}/records",
+      "call": "EraseRecordsOfHolder",
+      "action": "catalog.record.erase_holder",
+      "title": "Erase every record of one holder",
+      "description": "Delete for good every record of one holder under every subject and scope, matched on the holder exactly. The rows are removed, not marked, so nothing of them can be read or counted afterwards. Answers how many were deleted and the file ids found in their documents at the given paths. Never anonymous, and a mount grants it only to those who may erase a holder's data.",
+      "args": [
+        {
+          "from": "path",
+          "as": "holder_id",
+          "description": "The holder whose records to erase, matched exactly. Never empty."
+        },
+        {
+          "from": "query",
+          "as": "file_path",
+          "repeated": true,
+          "description": "A dotted path inside a record's document whose value is a list of file ids, at most ten. Each path's ids are returned; absent means no file ids are returned."
+        }
+      ],
+      "returns": [
+        {
+          "body": true
+        }
+      ]
+    },
     "count_records": {
       "method": "GET",
       "path": "/records/{subject_id}/counts",

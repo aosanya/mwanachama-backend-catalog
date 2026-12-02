@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	catalog "github.com/aosanya/mwanachama-backend-catalog"
 )
@@ -80,4 +81,13 @@ func TestListingOneHoldersRecordsRefusesABlankSubjectOrHolder(t *testing.T) {
 			t.Fatalf("ListRecordsOfHolder(%q, %q) = %v, want ErrInvalidRecord", c[0], c[1], err)
 		}
 	}
+}
+
+func useTickingClock(cm catalog.CatalogManager) {
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	ticks := 0
+	cm.UseClock(func() string {
+		ticks++
+		return start.Add(time.Duration(ticks) * time.Second).Format(time.RFC3339)
+	})
 }

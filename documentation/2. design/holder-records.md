@@ -62,7 +62,8 @@ and answers `{"count": n, "file_ids": [...]}`:
   `{"count": 0, "file_ids": []}`, not an error, so a repeat is harmless.
 - `file_ids` holds the file ids found in the deleted records' docs, one list per
   `file_path` read from each record's `doc`, without duplicates, in the order
-  the records were created. A record whose doc lacks the path, or holds
+  the records were created (records created in the same second are ordered by
+  `id`, which is arbitrary). A record whose doc lacks the path, or holds
   something other than a list of strings there, adds nothing. With no
   `file_path` the list is empty: the catalog cannot tell a list of file ids from
   any other list of strings, so the caller names where they are. The catalog
